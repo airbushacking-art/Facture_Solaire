@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gestion Devis / Factures - Installation Solaire</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+:root{
+  --primary: #0057A8;
+  --secondary: #E38300;
+  --dark: #002244;
+  --light: #F4F8FC;
+  --border: #CFE2F3;
+  --gray: #666;
+}
+
+body{
+  margin:0;
+  padding:12px;
+  background: linear-gradient(135deg, #E6F0FA, #FFFFFF);
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: var(--dark);
+}
+
+h1{
+  text-align:center;
+  font-size:22px;
+  font-weight:700;
+  color: var(--primary);
+  margin-bottom:20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.container{
+  max-width:1000px;
+  margin:auto;
+  padding:16px;
+  border-radius:12px;
+  background:white;
+  box-shadow:0 10px 30px rgba(0,87,168,0.08);
+  border:1px solid var(--border);
+  box-sizing: border-box;
+}
+
+h3 {
+  color: var(--primary);
+  border-left: 4px solid var(--secondary);
+  padding-left: 10px;
+  margin-top: 20px;
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+label{font-weight:600; display:block; margin-top:10px; color: var(--dark); font-size: 13px;}
+input,select{
+  width:100%;
+  padding:10px;
+  margin-top:4px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background: var(--light);
+  color: var(--dark);
+  box-sizing: border-box;
+  font-size: 14px;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #fff;
+}
+
+/* Grille responsive : En ligne sur PC, en colonne sur Mobile */
+.row{
+  display:flex; 
+  flex-direction: row;
+  gap:12px; 
+  margin-bottom: 8px;
+}
+.col{flex:1; min-width: 0;}
+
+@media (max-width: 600px) {
+  .row {
+    flex-direction: column;
+    gap: 0px;
+  }
+}
+
+.checkbox-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  background: #FFF8F0;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #FFE6CC;
+  font-weight: 600;
+}
+.checkbox-container input {
+  width: auto;
+  margin-top: 0;
+  cursor: pointer;
+}
+
+.btn{
+  padding:12px 16px;
+  font-weight:bold;
+  cursor:pointer;
+  border:none;
+  border-radius:8px;
+  background: var(--primary);
+  color:white;
+  transition: all 0.2s ease;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn:hover {
+  opacity: 0.9;
+}
+
+.btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+.btn.danger{background:#D9383A;}
+
+/* Conteneur pour forcer le tableau à défiler sur mobile sans casser le design */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 15px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+table{width:100%; border-collapse:collapse;}
+th{
+  background: var(--primary);
+  color:white;
+  padding:10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+td{
+  padding:8px;
+  border:1px solid var(--border);
+  text-align:center;
+}
+tr:nth-child(even){background: var(--light);}
+
+table input {
+  padding: 6px;
+  margin-top: 0;
+  font-size: 13px;
+}
+
+.totals{
+  text-align:right;
+  font-weight:bold;
+  margin-top:15px;
+  padding:12px;
+  background: var(--light);
+  border-radius: 8px;
+  border-right: 5px solid var(--primary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.action-buttons {
+  margin-top: 20px; 
+  display: flex; 
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.action-buttons .btn {
+  flex: 1;
+  min-width: 140px;
+}
+
+.docs-list .doc-item{
+  background: var(--light);
+  padding:12px;
+  margin-top:10px;
+  border-radius:8px;
+  display:flex;
+  flex-wrap: wrap;
+  justify-content:space-between;
+  align-items:center;
+  border: 1px solid var(--border);
+  gap: 10px;
+}
+
+/* DESIGN DU RECIPIENT / PDF */
+#receipt{
+  display:none;
+  width:790px;
+  padding:40px;
+  background:white;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #222;
+}
+
+.r-header-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 20px;
+  margin-bottom: 25px;
+}
+
+.r-logo-side img {
+  max-width: 150px;
+  height: auto;
+}
+
+.r-company-info {
+  text-align: right;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #444;
+}
+
+.r-meta-box {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 30px;
+  background: var(--light);
+  padding: 15px 20px;
+  border-radius: 8px;
+}
+
+.r-meta-title {
+  font-size: 22px;
+  font-weight: bold;
+  color: var(--primary);
+  text-transform: uppercase;
+}
+
+.r-client-info {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pdf-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+.pdf-table th {
+  background: var(--primary) !important;
+  color: white !important;
+  font-weight: 600;
+  padding: 12px 10px;
+  text-align: left;
+  font-size: 13px;
+}
+.pdf-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #E0E0E0;
+  text-align: left;
+  font-size: 13px;
+}
+.pdf-table tr:nth-child(even) {
+  background-color: #F9FBFD;
+}
+
+.pdf-totals-table {
+  margin-left: auto;
+  margin-top: 25px;
+  width: 320px;
+  border-collapse: collapse;
+}
+.pdf-totals-table td {
+  padding: 10px;
+  border: none;
+  border-bottom: 1px solid #E0E0E0;
+  text-align: right;
+  font-size: 14px;
+}
+.pdf-totals-table tr.grand-total-row td {
+  border-bottom: 2px solid var(--primary);
+  font-size: 17px;
+  font-weight: bold;
+  color: var(--primary);
+  background: #FFF8F0;
+}
+
+.r-footer-signature {
+  margin-top: 70px;
+  display: flex;
+  justify-content: flex-end;
+}
+.signature-space {
+  text-align: center;
+  width: 240px;
+  border-top: 2px solid var(--dark);
+  padding-top: 8px;
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--dark);
+}
+</style>
+</head>
+
+<body>
+
+<h1>Gestion Devis / Factures</h1>
+
+<div class="container">
+
+<div style="text-align:center; margin-bottom: 20px;">
+<img src="ChatGPT Image 6 juil. 2026, 12_18_07.png" style="max-width:140px; width:100%; height:auto;">
+<div style="font-weight:bold; margin-top:8px; font-size: 14px; line-height: 1.4; color: var(--primary);">
+Installation Solaire Amady NGUETTE<br>
+<span style="color: var(--secondary); font-size:13px;">Vente et Réparation de Matériels Solaires et Clims</span><br>
+<span style="color: #555; font-weight: normal; font-size: 12px;">NINEA : 009700453 | Tél. : 77 388 86 96</span>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>Nom du document :</label>
+<input type="text" id="docName" placeholder="Ex: Devis-042">
+</div>
+<div class="col">
+<label>Type :</label>
+<select id="docType">
+<option value="Devis">Devis</option>
+<option value="Facture">Facture</option>
+</select>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>Client :</label>
+<input type="text" id="client" placeholder="Nom du client">
+</div>
+<div class="col">
+<label>Date :</label>
+<input type="date" id="date">
+</div>
+</div>
+
+<h3>Options des totaux</h3>
+<div class="row">
+  <div class="col">
+    <div class="checkbox-container">
+      <input type="checkbox" id="showTotalMateriel" checked>
+      <label for="showTotalMateriel" style="margin:0; cursor:pointer;">Ligne "Total Matériel"</label>
+    </div>
+  </div>
+  <div class="col">
+    <div class="checkbox-container">
+      <input type="checkbox" id="showMainWork" checked>
+      <label for="showMainWork" style="margin:0; cursor:pointer;">Ligne "Main d'œuvre"</label>
+    </div>
+  </div>
+</div>
+
+<div id="mainWorkInputBox">
+  <label>Montant Main d'œuvre (FCFA) :</label>
+  <input type="number" id="mainWork" value="0">
+</div>
+
+<h3>Détails Matériels</h3>
+
+<!-- Wrapper pour le défilement tactile -->
+<div class="table-responsive">
+  <table>
+  <thead>
+  <tr>
+    <th style="text-align:left; padding-left:10px;">Désignation</th>
+    <th width="70">Qté</th>
+    <th width="110">Prix</th>
+    <th width="110">Total</th>
+    <th width="40"></th>
+  </tr>
+  </thead>
+  <tbody id="itemsBody"></tbody>
+  </table>
+</div>
+
+<div style="margin-top: 12px;">
+  <button class="btn ghost" id="addLineBtn">➕ Ajouter une ligne</button>
+</div>
+
+<div class="totals">
+<div id="rowTotalMateriel">Total matériel : <span id="totalMateriel">0</span> FCFA</div>
+<div id="rowTotalMain">Total main-d'œuvre : <span id="totalMain">0</span> FCFA</div>
+<div style="font-size: 16px; color: var(--primary); margin-top: 4px;">TOTAL GENERAL : <span id="grandTotal">0</span> FCFA</div>
+</div>
+
+<div class="action-buttons">
+<button class="btn" id="saveBtn">💾 Enregistrer</button>
+<button class="btn ghost" id="exportBtn">📤 Exporter</button>
+<button class="btn ghost" id="importBtn">📥 Importer</button>
+<input type="file" id="importFile" hidden>
+</div>
+
+</div>
+
+<h2 style="text-align:center;margin-top:25px; font-size:18px; color: var(--primary);">📋 Documents sauvegardés</h2>
+<div class="container docs-list" id="devisList"></div>
+
+<!-- RECEIPT / DESIGN DU PDF UNIQUE -->
+<div id="receipt">
+  <div class="r-header-box">
+    <div class="r-logo-side">
+      <img src="ChatGPT Image 6 juil. 2026, 12_18_07.png" alt="Logo">
+    </div>
+    <div class="r-company-info">
+      <b style="font-size:16px; color:var(--primary);">Amady NGUETTE</b><br>
+      <span style="color:var(--secondary); font-weight:600;">Installation Solaire & Climatisation</span><br>
+      NINEA : 009700453<br>
+      Quartier Mbour Toucouleur<br>
+      Tél : 77 388 86 96<br>
+      Email : diopbarca342@icloud.com
+    </div>
+  </div>
+
+  <div class="r-meta-box">
+    <div>
+      <div class="r-meta-title" id="receiptTitle">DEVIS</div>
+      <div style="margin-top:5px; font-size:13px; color:#555;" id="receiptDateDisplay">Date : -</div>
+    </div>
+    <div class="r-client-info">
+      <span style="color:var(--primary); font-weight:600; text-transform:uppercase; font-size:11px; display:block;">Facturé à</span>
+      <b style="font-size:16px;" id="receiptClientDisplay">-</b>
+    </div>
+  </div>
+
+  <table class="pdf-table">
+    <thead>
+      <tr>
+        <th style="text-align:left;">Désignation du Matériel</th>
+        <th style="text-align:center; width:60px;">Qté</th>
+        <th style="text-align:right; width:120px;">Prix unitaire</th>
+        <th style="text-align:right; width:130px;">Total (FCFA)</th>
+      </tr>
+    </thead>
+    <tbody id="tableForPdf"></tbody>
+  </table>
+
+  <table class="pdf-totals-table">
+    <tr id="pdfRowMateriel">
+      <td>Total Matériel</td>
+      <td id="totalMaterielDisplay" style="font-weight:600;">0 FCFA</td>
+    </tr>
+    <tr id="pdfRowMain">
+      <td>Main d'œuvre</td>
+      <td id="totalMainDisplay" style="font-weight:600;">0 FCFA</td>
+    </tr>
+    <tr class="grand-total-row">
+      <td><b>TOTAL NET</b></td>
+      <td><b id="grandTotalDisplay">0 FCFA</b></td>
+    </tr>
+  </table>
+
+  <div class="r-footer-signature">
+    <div class="signature-space">
+      Signature & Cachet
+    </div>
+  </div>
+</div>
+
+<script>
+const qs=id=>document.getElementById(id);
+const STORAGE="docs_list_v2";
+
+qs("showMainWork").onchange = function() {
+  if(this.checked) {
+    qs("mainWorkInputBox").style.display = "block";
+  } else {
+    qs("mainWorkInputBox").style.display = "none";
+    qs("mainWork").value = 0;
+  }
+  updateTotals();
+};
+
+qs("showTotalMateriel").onchange = updateTotals;
+qs("mainWork").oninput = updateTotals;
+
+/* ADD ROW */
+function addRow(item={designation:"",qty:1,price:0}){
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+  <td><input class="designation" style="text-align:left;" value="${item.designation}" placeholder="Ex: Panneau 400W"></td>
+  <td><input class="qty" type="number" value="${item.qty}"></td>
+  <td><input class="price" type="number" value="${item.price}"></td>
+  <td class="lineTotal" style="font-weight:600; color:var(--primary);">0</td>
+  <td><button class="btn danger" style="padding:4px 8px; font-size:12px;">🗑️</button></td>`;
+
+  qs("itemsBody").appendChild(tr);
+
+  tr.querySelectorAll("input").forEach(i=>i.oninput=updateTotals);
+  tr.querySelector("button").onclick=()=>{tr.remove();updateTotals();}
+  updateTotals();
+}
+
+addRow();
+qs("addLineBtn").onclick=()=>addRow();
+
+/* TOTAL */
+function updateTotals(){
+  let t=0;
+  document.querySelectorAll("#itemsBody tr").forEach(r=>{
+    let q=+r.querySelector(".qty").value||0;
+    let p=+r.querySelector(".price").value||0;
+    let s=q*p;
+    r.querySelector(".lineTotal").textContent=s.toLocaleString('fr-FR');
+    t+=s;
+  });
+
+  let m = qs("showMainWork").checked ? (+qs("mainWork").value||0) : 0;
+
+  qs("rowTotalMateriel").style.display = qs("showTotalMateriel").checked ? "block" : "none";
+  qs("rowTotalMain").style.display = qs("showMainWork").checked ? "block" : "none";
+
+  qs("totalMateriel").textContent = t.toLocaleString('fr-FR');
+  qs("totalMain").textContent = m.toLocaleString('fr-FR');
+  qs("grandTotal").textContent = (t+m).toLocaleString('fr-FR');
+}
+
+/* SAVE */
+qs("saveBtn").onclick=function(){
+  let items=[];
+  document.querySelectorAll("#itemsBody tr").forEach(r=>{
+    let des = r.querySelector(".designation").value;
+    if(des) {
+      items.push({
+        designation: des,
+        qty: +r.querySelector(".qty").value||1,
+        price: +r.querySelector(".price").value||0
+      });
+    }
+  });
+
+  let list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+  list.push({
+    id:Date.now(),
+    type: qs("docType").value,
+    name: qs("docName").value || "Sans nom",
+    title: qs("docType").value + " " + (qs("docName").value || ""),
+    client: qs("client").value || "Client Anonyme",
+    date: qs("date").value || new Date().toISOString().split('T')[0],
+    items,
+    showTotalMateriel: qs("showTotalMateriel").checked,
+    showMainWork: qs("showMainWork").checked,
+    totalMateriel: qs("totalMateriel").textContent,
+    totalMain: qs("totalMain").textContent,
+    total: qs("grandTotal").textContent
+  });
+
+  localStorage.setItem(STORAGE,JSON.stringify(list));
+  displayDocs();
+  alert("Enregistré !");
+};
+
+/* LIST */
+function displayDocs(){
+  let list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+  qs("devisList").innerHTML="";
+
+  if(list.length === 0) {
+    qs("devisList").innerHTML = "<div style='text-align:center; color:var(--gray); padding:10px; font-size:13px;'>Aucun document.</div>";
+    return;
+  }
+
+  list.reverse().forEach(d=>{
+    let div=document.createElement("div");
+    div.className="doc-item";
+    div.innerHTML=`
+    <div style="font-size:13px;"><b style="color:var(--primary);">${d.title}</b><br><span>${d.client}</span></div>
+    <div style="display:flex; gap:5px;">
+    <button class="btn" style="padding:6px 10px; font-size:12px;" onclick="downloadDoc(${d.id})">📄 PDF</button>
+    <button class="btn danger" style="padding:6px 10px; font-size:12px;" onclick="deleteDoc(${d.id})">🗑️</button>
+    </div>`;
+    qs("devisList").appendChild(div);
+  });
+}
+
+function deleteDoc(id){
+  if(confirm("Supprimer ce document ?")) {
+    let list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+    list=list.filter(d=>d.id!=id);
+    localStorage.setItem(STORAGE,JSON.stringify(list));
+    displayDocs();
+  }
+}
+
+qs("exportBtn").onclick=function(){
+  let blob=new Blob([localStorage.getItem(STORAGE)],{type:"application/json"});
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="sauvegarde_devis.json";
+  a.click();
+};
+
+qs("importBtn").onclick=()=>qs("importFile").click();
+qs("importFile").onchange=e=>{
+  let r=new FileReader();
+  r.onload=function(){
+    localStorage.setItem(STORAGE,r.result);
+    displayDocs();
+    alert("Données importées !");
+  };
+  r.readAsText(e.target.files[0]);
+};
+
+/* PDF GENERATION */
+async function downloadDoc(id){
+  let list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+  let doc=list.find(d=>d.id==id);
+
+  qs("receiptTitle").textContent = doc.type + " " + doc.name;
+  qs("receiptClientDisplay").textContent = doc.client;
+  qs("receiptDateDisplay").textContent = "Date : " + doc.date;
+
+  qs("tableForPdf").innerHTML="";
+  doc.items.forEach(i=>{
+    let lineT = (i.qty * i.price).toLocaleString('fr-FR') + " FCFA";
+    let pUnit = i.price.toLocaleString('fr-FR') + " FCFA";
+    qs("tableForPdf").innerHTML+=`
+    <tr>
+      <td style="text-align:left; font-weight:500;">${i.designation}</td>
+      <td style="text-align:center;">${i.qty}</td>
+      <td style="text-align:right;">${pUnit}</td>
+      <td style="text-align:right; font-weight:600; color:var(--primary);">${lineT}</td>
+    </tr>`;
+  });
+
+  qs("pdfRowMateriel").style.display = doc.showTotalMateriel ? "table-row" : "none";
+  qs("pdfRowMain").style.display = doc.showMainWork ? "table-row" : "none";
+
+  qs("totalMaterielDisplay").textContent = doc.totalMateriel + " FCFA";
+  qs("totalMainDisplay").textContent = doc.totalMain + " FCFA";
+  qs("grandTotalDisplay").textContent = doc.total + " FCFA";
+
+  const receipt = qs("receipt");
+  receipt.style.display="block";
+
+  const canvas = await html2canvas(receipt, { scale: 2, useCORS: true, logging: false });
+  const imgData = canvas.toDataURL("image/png");
+  const {jsPDF} = window.jspdf;
+  
+  let pdf = new jsPDF("p","mm","a4");
+  let imgWidth = 210; 
+  let pageHeight = 295;  
+  let imgHeight = canvas.height * imgWidth / canvas.width;
+  let heightLeft = imgHeight;
+  let position = 0;
+
+  pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+  heightLeft -= pageHeight;
+
+  while (heightLeft >= 0) {
+    position = heightLeft - imgHeight;
+    pdf.addPage();
+    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+    heightLeft -= pageHeight;
+  }
+
+  pdf.save((doc.title || "Document") + ".pdf");
+  receipt.style.display="none";
+}
+
+qs("date").value = new Date().toISOString().split('T')[0];
+window.onload=displayDocs;
+</script>
+
+</body>
+</html>
